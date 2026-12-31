@@ -21,6 +21,7 @@ const {
   navigateWithRetry,
   waitForElementWithRetry,
   retryWithBackoff,
+  hasRetriesLeft,
 } = require('./helpers');
 
 test.describe('MeroShare IPO Automation', () => {
@@ -288,8 +289,13 @@ test.describe('MeroShare IPO Automation', () => {
       }
     }
     
-    // Send single Telegram notification based on final status
-    if (telegramChatId && telegramToken) {
+    // Send single Telegram notification based on final status. If this attempt
+    // failed and Playwright will retry the test, skip it: the retry sends the
+    // notification instead, so a run that passes on retry never reports a failure.
+    const willRetry = finalStatus === 'failed' && hasRetriesLeft(test.info());
+    if (willRetry) {
+      console.log('Skipping Telegram notification: attempt failed and the test will be retried');
+    } else if (telegramChatId && telegramToken) {
       try {
         switch (finalStatus) {
           case 'success':

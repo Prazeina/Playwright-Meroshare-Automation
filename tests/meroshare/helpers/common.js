@@ -119,8 +119,20 @@ async function isLoginSuccessful(page) {
   return false;
 }
 
+/**
+ * Whether Playwright will run this test again if the current attempt fails.
+ * Used to hold back failure notifications until the last attempt, so a run
+ * that fails once and then passes on retry doesn't send a "failed" message.
+ * @param {import('@playwright/test').TestInfo} testInfo - From test.info()
+ * @returns {boolean}
+ */
+function hasRetriesLeft(testInfo) {
+  return testInfo.retry < testInfo.project.retries;
+}
+
 module.exports = {
   waitForPageReady,
   isLoginSuccessful,
+  hasRetriesLeft,
 };
 

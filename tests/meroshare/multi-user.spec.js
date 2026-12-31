@@ -21,6 +21,7 @@ const {
   navigateWithRetry,
   waitForElementWithRetry,
   retryWithBackoff,
+  hasRetriesLeft,
 } = require('./helpers');
 const { users, telegram } = require('../../users.config');
 
@@ -294,19 +295,25 @@ test.describe('MeroShare Multi-User IPO Automation', () => {
       }
     }
     
-    // Send consolidated Telegram notification
-    if (telegramChatId && telegramToken) {
+    const failures = results.filter(r => r.status === 'failed');
+
+    // Send consolidated Telegram notification. If a user failed and Playwright
+    // will retry the test, skip it: the retry sends the notification instead,
+    // so a run that passes on retry never reports a failure.
+    const willRetry = failures.length > 0 && hasRetriesLeft(test.info());
+    if (willRetry) {
+      console.log(`Skipping Telegram notification: ${failures.length} user(s) failed and the test will be retried`);
+    } else if (telegramChatId && telegramToken) {
       await sendMultiUserNotification(telegramChatId, results, cachedIpoDetails, sendMessage);
     }
-    
+
     // Log summary
     console.log('\n========== SUMMARY ==========');
     for (const result of results) {
       console.log(`${result.user}: ${result.status} - ${result.message}`);
     }
-    
+
     // Fail test if any user failed
-    const failures = results.filter(r => r.status === 'failed');
     if (failures.length > 0) {
       throw new Error(`${failures.length} user(s) failed: ${failures.map(f => f.user).join(', ')}`);
     }
